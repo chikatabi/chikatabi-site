@@ -3,8 +3,6 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="robots" content="noindex,nofollow" />
-<!-- テスト中は検索に出さない。公開するときは scripts/deploy_site.py --live で作り直す -->
 <title>旅そろばん｜ANAプレミアムポイント単価計算（2026年5月19日以降の新ルール対応）</title>
 <meta name="description" content="ANAのプレミアムポイント（PP）単価とフライトマイルを、2026年5月19日以降の新しい国内線ルールで計算します。飛ぶ前に、弾いておく。CHIKATABI制作の非公式ツール。" />
 <meta property="og:url" content="https://lovely-chikatabi.com/soroban/" />
@@ -197,10 +195,6 @@ footer a{color:var(--accent);text-decoration:none;font-weight:700}
 .foot-brand{margin-top:6px;padding-top:14px;border-top:1px solid var(--line);font-weight:700}
 footer a:hover{text-decoration:underline}
 footer ul{margin:0 0 14px;padding-left:1.1em}
-.cta{display:block;margin:16px 0 20px;padding:15px;border-radius:14px;background:var(--accent-soft);
-  border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);text-decoration:none;color:inherit}
-.cta strong{display:block;font-size:14px;font-weight:800;color:var(--accent-2);margin-bottom:4px}
-.cta span{font-size:12px;color:var(--ink-2);font-weight:600}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
 .toolbar button{min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);
   background:var(--card);font-size:12px;font-weight:750;color:var(--ink-2);cursor:pointer}
@@ -726,10 +720,6 @@ render();
 // ─── 出典（rules.js の SOURCES から生成する） ─────────────────────────────
 document.body.insertAdjacentHTML("beforeend", `
   <footer class="wrap">
-    <a class="cta" href="https://lovely-chikatabi.square.site/product/-sfc-sfc-/10?cs=true&amp;cst=custom" target="_blank" rel="noopener">
-      <strong>数字は出ました。で、どう飛ぶか。</strong>
-      <span>いちばん安く回るルートの組み方は、CHIKATABIの1:1相談でいっしょに考えます。</span>
-    </a>
     <h3>この計算の根拠</h3>
     <ul>${SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>
     <h3>ご注意</h3>
