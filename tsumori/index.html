@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex,nofollow" />
+<!-- テスト中は検索に出さない。公開するときは scripts/deploy_site.py --live で作り直す -->
+<title>旅つもり｜JAL Life Statusポイント 積み上げ計算｜CHIKATABI</title>
+<meta name="description" content="旅つもり（たびつもり）は、JALのLife Statusポイント（LSP）がJALグローバルクラブ入会の1,500ポイントやStarグレードにいつ届くかを、いまの保有ポイントと1年の貯め方から計算する計算機。国内線・国際線・JALカード・JAL Pay・ジャルパック。CHIKATABI制作の非公式ツール。" />
+<meta property="og:url" content="https://lovely-chikatabi.com/tsumori/" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="旅つもり｜JAL Life Statusポイント 積み上げ計算" />
+<meta property="og:description" content="飛ぶ前に、積もっておく。いまのLSPと1年の貯め方を入れると、JGC入会まであと何ポイント、いつ届くかが出ます。" />
+<meta property="og:image" content="https://lovely-chikatabi.com/tsumori/assets/logo/build/ogp.png" />
+<meta name="theme-color" content="#F4F2F0" />
+<link rel="icon" href="assets/logo/build/icon-32.png" sizes="32x32" type="image/png" />
+<link rel="icon" href="assets/logo/build/favicon-64.png" sizes="64x64" type="image/png" />
+<link rel="apple-touch-icon" href="assets/logo/build/icon-180.png" />
+<link rel="manifest" href="manifest.webmanifest" />
+<style>
+/* 旅そろばん・旅ばかりと同じ「手帳」デザイン。丸ゴシック、角丸18px、数字だけ Avenir Next。
+   色はJALカラー（旅ばかりと同じ）。塗りはJALの赤 #CC0000、文字は墨色、地は青みのない薄いグレー。 */
+:root{
+  --ink:#1E1E1E; --ink-2:#5F5F5F; --ink-3:#8E8E8E;
+  --paper:#F4F2F0; --paper-2:#FAF8F6; --card:#FFFFFF;
+  --line:#E4E0DB; --line-2:#CFC9C2;
+  --navy:#CC0000;
+  --accent:#CC0000; --accent-2:#9E0000; --accent-soft:#FBEBEB; --accent-line:#F1C2C2;
+  --fill:#CC0000; --on-accent:#FFFFFF; --on-accent-dim:rgba(255,255,255,.72);
+  --warm:#B4622A; --warm-soft:#FDF3EA; --warm-line:#F0D6BC;
+  --alert:#A8342F; --alert-soft:#FDF0EF; --alert-line:#F0CFCD;
+  --good:#2F7A4A; --good-soft:#EDF6EF; --good-line:#C9E3D0;
+  color-scheme:light;
+  --r:18px; --tap:48px;
+  --shadow:0 1px 2px rgba(27,39,51,.04), 0 8px 22px rgba(27,39,51,.06);
+  --maru:"Hiragino Maru Gothic ProN","ヒラギノ丸ゴ ProN W4","Hiragino Maru Gothic Pro",
+         "Yu Gothic Medium","Yu Gothic",Meiryo,sans-serif;
+  --num:"Avenir Next","Avenir",system-ui,sans-serif;
+  --caret:url("data:image/svg+xml,%3Csvg width='14' height='14' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%238FA0AE' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--maru);
+  -webkit-font-smoothing:antialiased;line-height:1.6;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:840px;margin:0 auto;padding:0 14px}
+header{padding:calc(20px + env(safe-area-inset-top)) 0 18px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{display:flex;flex-direction:column;gap:6px}
+.brand h1{margin:0;font-size:30px;font-weight:800;color:var(--navy);letter-spacing:.02em;line-height:1.3}
+.brand h1 .logo{display:block;width:min(250px,64vw);height:auto;margin:2px 0 6px -4px}
+.brand h1 small{display:block;font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.04em}
+.tagline{font-size:13px;color:var(--ink-2);font-weight:600;letter-spacing:.02em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:15px 14px;margin:13px 0}
+.ct{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ct h2{margin:0;font-size:14px;font-weight:800;display:flex;align-items:center;gap:9px}
+.ct h2::before{content:"";width:9px;height:9px;border-radius:99px;background:var(--accent);flex-shrink:0}
+.ct .sub{font-size:11px;color:var(--ink-3);font-weight:700}
+.seg{border:1px solid var(--seg-line);border-radius:14px;background:var(--seg-bg);padding:12px;margin-bottom:11px}
+.seg{--seg-bg:var(--paper-2); --seg-line:var(--line)}
+.seg.c0{--seg-bg:#FBF0EE; --seg-line:#F0D5D0}
+.seg.c1{--seg-bg:#F6F3EE; --seg-line:#E6DFD3}
+.seg.c2{--seg-bg:#FAF5E8; --seg-line:#EDE0C4}
+.seg.c3{--seg-bg:#F2F2F2; --seg-line:#DCDCDC}
+.seg.c4{--seg-bg:#F7EFF1; --seg-line:#E8D3D9}
+.seg.c5{--seg-bg:#F3F1EE; --seg-line:#DDD8D1}
+.segtop{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:10px}
+.segtop .left{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.segno{font-size:12.5px;font-weight:800;color:var(--ink-2)}
+.segpts{font-family:var(--num);font-size:13px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+.segpts small{font-family:var(--maru);font-size:10.5px;color:var(--ink-3);font-weight:700;margin-left:3px}
+.del{width:32px;height:32px;border:1px solid var(--line-2);border-radius:99px;background:var(--card);color:var(--alert);font-size:14px;cursor:pointer;flex-shrink:0}
+.del[hidden]{visibility:hidden}
+.grid{display:grid;gap:9px}
+.grid3{display:grid;gap:9px}
+@media(min-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.f label{display:block;font-size:11.5px;font-weight:700;color:var(--ink-2);margin-bottom:5px}
+select,input[type=text]{width:100%;min-height:var(--tap);border:1px solid var(--line-2);border-radius:11px;background:var(--card);
+  padding:0 34px 0 12px;font-size:16px;font-weight:600;outline:none;appearance:none;-webkit-appearance:none;font-variant-numeric:tabular-nums}
+select{background-image:var(--caret);background-repeat:no-repeat;background-position:right 12px center}
+select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+.unitwrap{position:relative}
+.unitwrap input{padding-right:52px}
+.unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;color:var(--ink-3);pointer-events:none}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:var(--ink-2);margin-top:9px;cursor:pointer;min-height:32px}
+.chk input{width:19px;height:19px;accent-color:var(--accent);flex-shrink:0}
+.hint{font-size:10.5px;color:var(--ink-3);margin:7px 0 0;line-height:1.5}
+.addbtn{width:100%;min-height:42px;border-radius:12px;font-size:13px;font-weight:800;cursor:pointer;border:1px dashed var(--line-2);background:var(--paper-2);color:var(--accent);margin-top:2px}
+.res{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:4px}
+@media(min-width:620px){.res{grid-template-columns:repeat(4,1fr)}}
+.box{border:1px solid var(--line);border-radius:13px;padding:12px 10px;text-align:center;background:var(--paper-2)}
+.box.hl{background:var(--fill);border-color:var(--fill)}
+.box.good{background:var(--good-soft);border-color:var(--good-line)}
+.box.bad{background:var(--alert-soft);border-color:var(--alert-line)}
+.bk{font-size:10.5px;font-weight:800;color:var(--ink-3);letter-spacing:.03em;margin-bottom:6px}
+.box.hl .bk{color:rgba(255,255,255,.72)}
+.bv{font-family:var(--num);font-size:24px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.bv.sm{font-size:19px}
+.box.hl .bv{color:var(--on-accent)}
+.box.good .bv{color:var(--good)} .box.bad .bv{color:var(--alert)}
+.bu{font-size:10.5px;color:var(--ink-3);margin-top:4px;font-weight:700}
+.box.hl .bu{color:rgba(255,255,255,.62)}
+.verdict{margin:12px 0 0;padding:12px 13px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.65;border:1px solid var(--line);background:var(--paper-2)}
+.verdict.good{background:var(--good-soft);border-color:var(--good-line);color:var(--good)}
+.verdict.bad{background:var(--alert-soft);border-color:var(--alert-line);color:var(--alert)}
+.verdict b{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums}
+.tbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px}
+.tbl th,.tbl td{padding:7px 6px;border-bottom:1px dashed var(--line-2);text-align:left}
+.tbl th{font-size:11px;color:var(--ink-3);font-weight:800;white-space:nowrap}
+.tbl td:first-child{white-space:nowrap}
+.tbl td.n{font-family:var(--num);font-weight:600;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl td.m{color:var(--ink-3);font-size:11px}
+.tbl tr.total td{border-bottom:none;font-weight:800;color:var(--accent)}
+.fill{margin-top:12px;padding:12px 13px;border-radius:12px;background:var(--warm-soft);border:1px solid var(--warm-line)}
+.fill h4{margin:0 0 7px;font-size:12.5px;font-weight:800;color:var(--warm)}
+.fill ul{margin:0;padding-left:1.1em;font-size:12.5px;line-height:1.7}
+.fill b{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums}
+.note{margin-top:12px;padding:11px 13px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line);font-size:11.5px;color:var(--ink-2);line-height:1.6}
+.note a{color:var(--accent);font-weight:700}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--paper) 30%)}
+.bottomin{max-width:840px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:9px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.bi{text-align:center;padding:7px 4px;border-radius:11px;background:var(--paper-2)}
+.bi.hl{background:var(--fill)}
+.bik{font-size:9.5px;font-weight:800;color:var(--ink-3);margin-bottom:4px}
+.bi.hl .bik{color:rgba(255,255,255,.7)}
+.biv{font-family:var(--num);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.15}
+.bi.hl .biv{color:var(--on-accent)}
+.biu{font-size:9.5px;color:var(--ink-3);font-weight:700;margin-top:2px}
+.bi.hl .biu{color:rgba(255,255,255,.6)}
+footer{margin-top:26px;padding:20px 0 34px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink-3);line-height:1.75}
+footer h3{font-size:12.5px;font-weight:800;color:var(--ink-2);margin:0 0 7px}
+footer a{color:var(--accent);text-decoration:none;font-weight:700}
+.foot-brand{margin-top:6px;padding-top:14px;border-top:1px solid var(--line);font-weight:700}
+footer a:hover{text-decoration:underline}
+footer ul{margin:0 0 14px;padding-left:1.1em}
+.cta{display:block;margin:16px 0 20px;padding:15px;border-radius:14px;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);text-decoration:none;color:inherit}
+.cta strong{display:block;font-size:14px;font-weight:800;color:var(--accent-2);margin-bottom:4px}
+.cta span{font-size:12px;color:var(--ink-2);font-weight:600}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.toolbar button{min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--card);font-size:12px;font-weight:750;color:var(--ink-2);cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:10px 18px;border-radius:99px;font-size:12.5px;font-weight:750;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <h1><img class="logo" src="assets/logo/build/logo@600.png" alt="旅つもり" onerror="this.outerHTML='旅つもり'" /><small>JAL Life Statusポイント 積み上げ計算｜CHIKATABI</small></h1>
+      <span class="tagline">飛ぶ前に、積もっておく。</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<div class="bottom">
+  <div class="bottomin">
+    <div class="bi"><div class="bik">目標まで あと</div><div class="biv" id="b-left">—</div><div class="biu">ポイント</div></div>
+    <div class="bi"><div class="bik">1年に貯まる</div><div class="biv" id="b-year">—</div><div class="biu">ポイント</div></div>
+    <div class="bi hl"><div class="bik">いまのペースで</div><div class="biv" id="b-when">—</div><div class="biu" id="b-when-u">で届く</div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { RULE_CHECKED_AT, LSP, GOALS, JGC_CARD_NOTE, CAMPAIGN, DEADLINE_CHOICES, MAX_YEARS, JALCARD_YEN_PER_MILE, SOURCES } from "./lib/rules.js?v=ee2f06e0";
+import { INTL_ORIGINS, intlDests, intlMiles, calcPlan } from "./lib/calc.js?v=ee2f06e0";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const n = (x) => Math.round(x).toLocaleString("ja-JP");
+
+// input type="number" は使わない（全角・カンマ・¥で value が空になる）。text + inputmode で受けて半角化する。
+function numInput(attrs, value, unit) {
+  return `<div class="unitwrap"><input type="text" inputmode="numeric" autocomplete="off" ${attrs} value="${esc(value)}"><span class="unit">${unit}</span></div>`;
+}
+const cleanNumeric = (raw) => String(raw)
+  .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+  .replace(/[^0-9]/g, "");
+function sanitizeField(el) {
+  const before = el.value;
+  const caret = el.selectionStart === null ? before.length : el.selectionStart;
+  const cleaned = cleanNumeric(before);
+  if (cleaned === before) return cleaned;
+  const kept = cleanNumeric(before.slice(0, caret)).length;
+  el.value = cleaned;
+  try { el.setSelectionRange(kept, kept); } catch (err) { /* noop */ }
+  return cleaned;
+}
+
+// ─── state ────────────────────────────────────────────────────────────────
+const STORE = "chikatabi-lsp-v1";
+const newIntl = (o = {}) => ({ origin: "東京", dest: "", roundtrips: "", ...o });
+function blank() {
+  return {
+    current: "", goal: "jgc3", years: "3",
+    domesticLegs: "", intl: [newIntl()],
+    cardYen: "", premium: false, payDomYen: "", payOvsYen: "",
+    packDomestic: "", packIntl: "", otherPts: "",
+  };
+}
+function hydrate(d) {
+  if (!d || typeof d !== "object") return null;
+  const s = { ...blank(), ...d };
+  s.intl = (Array.isArray(d.intl) && d.intl.length ? d.intl : [{}]).map((r) => newIntl(r || {}));
+  s.intl.forEach((r) => {
+    if (!INTL_ORIGINS.includes(r.origin)) r.origin = INTL_ORIGINS[0];
+    if (!intlDests(r.origin).includes(r.dest)) r.dest = "";
+  });
+  if (!GOALS.some((g) => g.id === s.goal)) s.goal = "jgc3";
+  return s;
+}
+function load() {
+  const q = new URLSearchParams(location.search).get("d");
+  if (q) {
+    try {
+      const d = hydrate(JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g, "+").replace(/_/g, "/"))))));
+      if (d) return d;
+    } catch (e) { /* noop */ }
+  }
+  try { const d = hydrate(JSON.parse(localStorage.getItem(STORE) || "null")); if (d) return d; } catch (e) { /* noop */ }
+  return null;
+}
+let ST = load() || blank();
+function save() { try { localStorage.setItem(STORE, JSON.stringify(ST)); } catch (e) { /* noop */ } }
+
+// ─── 描画 ─────────────────────────────────────────────────────────────────
+function opts(list, sel, val = (x) => x, lab = (x) => x) {
+  return list.map((x) => `<option value="${esc(val(x))}"${val(x) === sel ? " selected" : ""}>${esc(lab(x))}</option>`).join("");
+}
+const SRC_LABEL = {
+  domestic: "国内線", intl: "国際線", jalcard: "JALカード", jalpay: "JAL Pay",
+  jalpackDomestic: "ジャルパック 国内ツアー", jalpackIntl: "ジャルパック 海外ツアー", other: "そのほか",
+};
+function metricLabel(k, m) {
+  if (k === "domestic") return `片道${n(m.domestic)}搭乗 × ${LSP.domestic.pts}pt`;
+  if (k === "intl") return `${n(m.intl)}区間マイル ÷ ${n(LSP.intl.unit)} × ${LSP.intl.pts}pt`;
+  if (k === "jalcard") return `${n(m.jalcard)}マイル ÷ ${n(LSP.jalcard.unit)} × ${LSP.jalcard.pts}pt`;
+  if (k === "jalpay") return `${n(m.jalpay)}マイル ÷ ${LSP.jalpay.unit} × ${LSP.jalpay.pts}pt`;
+  if (k === "jalpackDomestic") return `${n(m.jalpackDomestic)}回 × ${LSP.jalpackDomestic.pts}pt`;
+  if (k === "jalpackIntl") return `${n(m.jalpackIntl)}回 × ${LSP.jalpackIntl.pts}pt`;
+  return `${n(m.other)}pt`;
+}
+function whenText(p) {
+  if (p.achieved) return { v: "届いています", u: "" };
+  if (!p.hasPace) return { v: "—", u: "貯め方を入れてください" };
+  if (!p.pace.reached) return { v: `${MAX_YEARS}年以上`, u: "このペースでは届きません" };
+  const y = p.pace.years, r = p.pace.rem;
+  return { v: y > 0 && r > 0 ? `${y}年${r}か月` : y > 0 ? `${y}年` : `${r}か月`, u: "で届く見込み" };
+}
+
+function buildMain(s) {
+  const goal = GOALS.find((g) => g.id === s.goal);
+  return `
+    <div class="card">
+      <div class="ct"><h2>いまの位置と目標</h2></div>
+      <div class="grid3">
+        <div class="f"><label>いま持っているLife Statusポイント</label>
+          ${numInput(`placeholder="0" data-num="current"`, s.current, "pt")}</div>
+        <div class="f"><label>目標</label>
+          <select data-set="goal">${opts(GOALS, s.goal, (g) => g.id, (g) => `${g.short} ${g.pts.toLocaleString("ja-JP")}pt`)}</select></div>
+        <div class="f"><label>いつまでに届きたいか</label>
+          <select data-set="years"><option value="">決めていない</option>${opts(DEADLINE_CHOICES.map(String), s.years, (x) => x, (x) => `${x}年後まで`)}</select></div>
+      </div>
+      <p class="hint">保有ポイントは、JALマイレージバンクのWebサイトかアプリで確認できます。2024年1月の開始時に、それまでの国内線搭乗回数と国際線の区間マイルから換算されたポイントが入っています。${goal.id === "jgc3" ? esc(JGC_CARD_NOTE) : ""}</p>
+    </div>
+
+    <div class="card">
+      <div class="ct"><h2>1年の貯め方</h2><span class="sub">年間の見込みを入れる</span></div>
+
+      <div class="seg c0">
+        <div class="segtop"><div class="left"><span class="segno">国内線</span></div><span class="segpts" data-pts="domestic"></span></div>
+        <div class="f"><label>1年に乗る回数（片道1搭乗を1と数えます。往復なら2）</label>
+          ${numInput(`placeholder="10" data-num="domesticLegs"`, s.domesticLegs, "搭乗")}</div>
+        <p class="hint">JALグループの国内線で、マイルが付く運賃での搭乗が対象です。距離や運賃、座席クラスに関係なく、片道1搭乗ごとに${LSP.domestic.pts}ポイント。マイルで予約した特典航空券は数えません。</p>
+      </div>
+
+      <div class="seg c1">
+        <div class="segtop"><div class="left"><span class="segno">国際線（JAL便）</span></div><span class="segpts" data-pts="intl"></span></div>
+        ${s.intl.map((r, i) => `
+          <div class="grid3" style="margin-bottom:9px">
+            <div class="f"><label>日本側の空港</label>
+              <select data-intl="${i}:origin">${opts(INTL_ORIGINS, r.origin)}</select></div>
+            <div class="f"><label>行き先</label>
+              <select data-intl="${i}:dest"><option value="">選ぶ</option>${opts(intlDests(r.origin), r.dest, (x) => x, (x) => `${x}（${n(intlMiles(r.origin, x))}マイル）`)}</select></div>
+            <div class="f"><label>1年の往復数${s.intl.length > 1 ? ` <button class="del" data-delintl="${i}" style="float:right;width:26px;height:26px;margin-top:-6px">✕</button>` : ""}</label>
+              ${numInput(`placeholder="1" data-intlnum="${i}:roundtrips"`, r.roundtrips, "往復")}</div>
+          </div>`).join("")}
+        <button class="addbtn" id="addintl">＋ 別の行き先を足す</button>
+        <p class="hint">区間マイルの${n(LSP.intl.unit)}マイルごとに${LSP.intl.pts}ポイント。積算率に関係なく、区間マイルの100%で数えます。1,000マイルに届かない端数は次に持ち越されます。区間マイルはJAL公式の区間マイル表の値です。</p>
+      </div>
+
+      <div class="seg c2">
+        <div class="segtop"><div class="left"><span class="segno">JALカード</span></div><span class="segpts" data-pts="jalcard"></span></div>
+        <div class="f"><label>1年の決済額</label>
+          ${numInput(`placeholder="1200000" data-num="cardYen"`, s.cardYen, "円")}</div>
+        <label class="chk"><input type="checkbox" data-chk="premium"${s.premium ? " checked" : ""}>
+          <span>ショッピングマイル・プレミアムに入っている（100円で1マイル）</span></label>
+        <p class="hint">ショッピングマイル${n(LSP.jalcard.unit)}マイルごとに${LSP.jalcard.pts}ポイント。未加入は${JALCARD_YEN_PER_MILE.standard}円で1マイル、プレミアム加入は${JALCARD_YEN_PER_MILE.premium}円で1マイルで計算します。特約店（マイル2倍）の分は計算に入れていないので、特約店の利用が多い方は実際より少なめに出ます。搭乗ボーナスマイルは対象外です。</p>
+      </div>
+
+      <div class="seg c3">
+        <div class="segtop"><div class="left"><span class="segno">JAL Pay</span></div><span class="segpts" data-pts="jalpay"></span></div>
+        <div class="grid">
+          <div class="f"><label>1年の決済額（日本円での支払い）</label>
+            ${numInput(`placeholder="600000" data-num="payDomYen"`, s.payDomYen, "円")}</div>
+          <div class="f"><label>1年の決済額（海外での外貨の支払い）</label>
+            ${numInput(`placeholder="0" data-num="payOvsYen"`, s.payOvsYen, "円")}</div>
+        </div>
+        <p class="hint">基本マイル${LSP.jalpay.unit}マイルごとに${LSP.jalpay.pts}ポイント。基本マイルは日本円の支払いで0.5%（200円で1マイル）、外貨の支払いで1.2%です。マイルUPプログラムやキャンペーンのボーナスマイルはLife Statusポイントの対象外なので、入れていません。</p>
+      </div>
+
+      <div class="seg c4">
+        <div class="segtop"><div class="left"><span class="segno">ジャルパック</span></div><span class="segpts" data-pts="jalpack"></span></div>
+        <div class="grid">
+          <div class="f"><label>1年の国内ツアーの回数</label>
+            ${numInput(`placeholder="0" data-num="packDomestic"`, s.packDomestic, "回")}</div>
+          <div class="f"><label>1年の海外ツアーの回数</label>
+            ${numInput(`placeholder="0" data-num="packIntl"`, s.packIntl, "回")}</div>
+        </div>
+        <p class="hint">国内ツアー1回${LSP.jalpackDomestic.pts}ポイント、海外ツアー1回${LSP.jalpackIntl.pts}ポイント。ツアーに含まれる飛行機の搭乗分は、上の国内線・国際線にも数えられます。</p>
+      </div>
+
+      <div class="seg c5">
+        <div class="segtop"><div class="left"><span class="segno">そのほか</span></div><span class="segpts" data-pts="other"></span></div>
+        <div class="f"><label>そのほかで1年に貯まるポイント</label>
+          ${numInput(`placeholder="0" data-num="otherPts"`, s.otherPts, "pt")}</div>
+        <p class="hint">JAL Mall・機内販売（100マイルで1pt）、JALでんき・光・ガス・ウォーター（月1ptまで）、JALモバイル（月2ptまで）、JAL NEOBANK、JAL Wellness &amp; Travel（月1pt）など。1年分のポイント数を足して入れてください。</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ct"><h2>積もり</h2><span class="sub">${esc(goal.label)} ${goal.pts.toLocaleString("ja-JP")}pt まで</span></div>
+      <div class="res" id="out-boxes"></div>
+      <div id="out-verdict"></div>
+      <div id="out-table"></div>
+      <div id="out-fill"></div>
+      <p class="hint">1年の利用が毎月同じ量で起きるとみなして、月ごとに積み上げて計算しています。各サービスの基準（1,000マイル・2,000マイル・400マイル）に届かない端数は次の月に持ち越します。実際の飛ぶ月や買う月で、届く時期は前後します。</p>
+      ${campaignNote()}
+      <div class="toolbar">
+        <button id="share">この条件のリンクをコピー</button>
+        <button id="reset">最初から入れ直す</button>
+      </div>
+    </div>`;
+}
+function campaignNote() {
+  if (new Date().toISOString().slice(0, 10) > CAMPAIGN.showUntil) return "";
+  return `<div class="note">${esc(CAMPAIGN.text)} <a href="${CAMPAIGN.url}" target="_blank" rel="noopener">JAL公式のキャンペーンページ</a></div>`;
+}
+
+function boxesHtml(p) {
+  const w = whenText(p);
+  let dl = `<div class="box"><div class="bk">期限</div><div class="bv sm">—</div><div class="bu">決めていない</div></div>`;
+  if (p.achieved) dl = `<div class="box good"><div class="bk">目標</div><div class="bv sm">達成</div><div class="bu">もう届いています</div></div>`;
+  else if (p.deadline) {
+    dl = p.deadline.inTime
+      ? `<div class="box good"><div class="bk">${p.deadline.years}年後まで</div><div class="bv sm">間に合う</div><div class="bu">${n(p.deadline.earned)}pt 貯まる</div></div>`
+      : `<div class="box bad"><div class="bk">${p.deadline.years}年後まで</div><div class="bv">${n(p.deadline.shortfall)}</div><div class="bu">ポイント足りない</div></div>`;
+  }
+  return `
+    <div class="box"><div class="bk">目標まで あと</div><div class="bv">${n(p.remaining)}</div><div class="bu">ポイント</div></div>
+    <div class="box"><div class="bk">1年に貯まる</div><div class="bv">${n(p.yearlyTotal)}</div><div class="bu">ポイント</div></div>
+    <div class="box hl"><div class="bk">いまのペースで</div><div class="bv${w.v.length > 5 ? " sm" : ""}">${esc(w.v)}</div><div class="bu">${esc(w.u)}</div></div>
+    ${dl}`;
+}
+function verdictHtml(p) {
+  if (p.achieved) return `<div class="verdict good">目標の<b>${n(p.goal.pts)}</b>ポイントに届いています。${p.goal.id === "jgc3" ? "JGC JALカード（CLUB-A以上）をお持ちなら、JALグローバルクラブに入会できます。" : ""}</div>`;
+  if (!p.hasPace) return `<div class="verdict">目標まであと<b>${n(p.remaining)}</b>ポイントです。上の「1年の貯め方」を入れると、いつ届くかが出ます。</div>`;
+  if (!p.pace.reached) return `<div class="verdict bad">1年に<b>${n(p.yearlyTotal)}</b>ポイントのペースでは、${MAX_YEARS}年たっても目標の<b>${n(p.goal.pts)}</b>ポイントに届きません。</div>`;
+  const w = whenText(p);
+  let t = `いまのペース（1年に<b>${n(p.yearlyTotal)}</b>ポイント）なら、あと<b>${esc(w.v)}</b>で${esc(p.goal.label)}の<b>${n(p.goal.pts)}</b>ポイントに届く見込みです。`;
+  if (p.deadline) {
+    t += p.deadline.inTime
+      ? `${p.deadline.years}年後までに<b>${n(p.deadline.earned)}</b>ポイント貯まるので、期限に間に合います。`
+      : `${p.deadline.years}年後までに貯まるのは<b>${n(p.deadline.earned)}</b>ポイントで、<b>${n(p.deadline.shortfall)}</b>ポイント足りません。`;
+  }
+  return `<div class="verdict${p.deadline ? (p.deadline.inTime ? " good" : " bad") : ""}">${t}</div>`;
+}
+function tableHtml(p) {
+  if (!p.hasPace) return "";
+  const rows = Object.keys(SRC_LABEL).filter((k) => p.metrics[k] > 0).map((k) => `
+    <tr><td>${SRC_LABEL[k]}</td><td class="m">${metricLabel(k, p.metrics)}</td><td class="n">${n(p.yearly[k])} pt</td></tr>`).join("");
+  return `<table class="tbl"><thead><tr><th>貯め方</th><th>1年の指標</th><th style="text-align:right">1年のポイント</th></tr></thead>
+    <tbody>${rows}<tr class="total"><td>合計</td><td></td><td class="n">${n(p.yearlyTotal)} pt</td></tr></tbody></table>`;
+}
+function fillHtml(p) {
+  const d = p.deadline;
+  if (!d || d.inTime || !d.fill) return "";
+  const f = d.fill, y = d.years;
+  return `<div class="fill">
+    <h4>${y}年後までに届かせるなら、いまのペースに足す分</h4>
+    <ul>
+      <li>国内線だけで埋めるなら、合計で片道あと<b>${n(f.domesticLegs)}</b>搭乗（1年に<b>${n(f.domesticLegsPerYear)}</b>搭乗）</li>
+      <li>JALカードだけで埋めるなら、合計であと<b>${n(f.cardYen)}</b>円の決済（1年に<b>${n(f.cardYenPerYear)}</b>円）${ST.premium ? "" : "。ショッピングマイル・プレミアムに入れば半分の金額で済みます"}</li>
+      <li>JAL Pay（日本円の支払い）だけで埋めるなら、合計であと<b>${n(f.payYen)}</b>円の決済（1年に<b>${n(f.payYenPerYear)}</b>円）</li>
+    </ul>
+  </div>`;
+}
+function paint(p) {
+  $("out-boxes").innerHTML = boxesHtml(p);
+  $("out-verdict").innerHTML = verdictHtml(p);
+  $("out-table").innerHTML = tableHtml(p);
+  $("out-fill").innerHTML = fillHtml(p);
+  document.querySelectorAll("[data-pts]").forEach((el) => {
+    const k = el.dataset.pts;
+    const v = k === "jalpack" ? p.yearly.jalpackDomestic + p.yearly.jalpackIntl : p.yearly[k];
+    el.innerHTML = v > 0 ? `${n(v)}<small>pt／年</small>` : "";
+  });
+  const w = whenText(p);
+  $("b-left").textContent = n(p.remaining);
+  $("b-year").textContent = n(p.yearlyTotal);
+  $("b-when").textContent = w.v;
+  $("b-when-u").textContent = w.u || "　";
+}
+function refresh() { paint(calcPlan(ST)); save(); }
+function render() { $("main").innerHTML = buildMain(ST); refresh(); }
+
+// ─── イベント ─────────────────────────────────────────────────────────────
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#addintl")) { ST.intl.push(newIntl()); return render(); }
+  const del = e.target.closest("[data-delintl]");
+  if (del) { ST.intl.splice(+del.dataset.delintl, 1); if (!ST.intl.length) ST.intl.push(newIntl()); return render(); }
+  if (e.target.closest("#share")) return share();
+  if (e.target.closest("#reset")) {
+    if (confirm("入れた条件をすべて消して最初から入れ直します。よろしいですか？")) {
+      ST = blank(); history.replaceState({}, "", location.pathname); render();
+    }
+  }
+});
+document.addEventListener("change", (e) => {
+  const el = e.target;
+  if (el.dataset.set) { ST[el.dataset.set] = el.value; return render(); }
+  if (el.dataset.chk) { ST[el.dataset.chk] = el.checked; return render(); }
+  if (el.dataset.intl) {
+    const [i, key] = el.dataset.intl.split(":");
+    const r = ST.intl[+i];
+    r[key] = el.value;
+    if (key === "origin" && !intlDests(r.origin).includes(r.dest)) r.dest = "";
+    return render();
+  }
+});
+document.addEventListener("input", (e) => {
+  const el = e.target;
+  if (el.dataset.num) { ST[el.dataset.num] = sanitizeField(el); return refresh(); }
+  if (el.dataset.intlnum) {
+    const [i, key] = el.dataset.intlnum.split(":");
+    ST.intl[+i][key] = sanitizeField(el);
+    return refresh();
+  }
+});
+
+let toastTimer;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg; el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), 1800);
+}
+function share() {
+  const json = JSON.stringify(ST);
+  const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_");
+  const url = `${location.origin}${location.pathname}?d=${b64}`;
+  history.replaceState({}, "", url);
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast("リンクをコピーしました"), () => toast("URLが更新されました"));
+  } else { toast("URLが更新されました"); }
+}
+
+render();
+
+document.body.insertAdjacentHTML("beforeend", `
+  <footer class="wrap">
+    <a class="cta" href="https://lovely-chikatabi.square.site/product/-sfc-sfc-/10?cs=true&amp;cst=custom" target="_blank" rel="noopener">
+      <strong>数字は出ました。で、どう貯めるか。</strong>
+      <span>いちばん無理のない貯め方の組み立ては、CHIKATABIの1:1相談でいっしょに考えます。</span>
+    </a>
+    <h3>この計算の根拠</h3>
+    <ul>${SOURCES.map(([t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join("")}</ul>
+    <h3>ご注意</h3>
+    <ul>
+      <li>CHIKATABI制作の<strong>非公式</strong>ツールです。JALが提供・監修するものではありません。</li>
+      <li>${RULE_CHECKED_AT} にJAL公式で確認したLife Statusポイントの積算基準で計算しています。</li>
+      <li>Life Statusポイントは生涯の累計で、有効期限はなく、家族での合算はできません。マイルやFLY ONポイントとは別のポイントです。</li>
+      <li>国内線は「JALグループ国内線で、マイルが付く運賃での搭乗」が対象です。マイルで予約した特典航空券の搭乗には付きません。</li>
+      <li>国際線航空券で発券したJAL運航の日本国内区間をどちらに数えるかは、JAL公式に明文がないため、このツールでは特別な扱いをしていません。</li>
+      <li>キャンペーンのボーナスポイント、JAL Luxury Cardの年間利用ボーナス、株主のポイントなどは反映していません。</li>
+      <li>実際の積算はJALマイレージバンクのポイント実績が正です。必ずJAL公式でご確認ください。</li>
+    </ul>
+    <p class="foot-brand"><a href="https://www.youtube.com/@CHIKATABI-JGC" target="_blank" rel="noopener">YouTube</a> ／ <a href="https://lin.ee/S8sN3LM" target="_blank" rel="noopener">公式LINE</a></p>
+    <p>© CHIKATABI</p>
+  </footer>`);
+</script>
+</body>
+</html>

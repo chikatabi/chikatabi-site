@@ -1,0 +1,29 @@
+{
+  "name": "旅つもり — JAL Life Statusポイント 積み上げ計算",
+  "short_name": "旅つもり",
+  "description": "飛ぶ前に、積もっておく。JALのLife StatusポイントがJGC入会の1,500ポイントにいつ届くかを計算する非公式ツール（CHIKATABI）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F2F0",
+  "theme_color": "#CC0000",
+  "icons": [
+    {
+      "src": "./assets/logo/build/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/logo/build/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/logo/build/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
