@@ -1,0 +1,29 @@
+{
+  "name": "旅ばかり — JAL FLY ONポイント 単価計算",
+  "short_name": "旅ばかり",
+  "description": "飛ぶ前に、量っておく。JALのFOPとFOP単価を公式の積算率で計算する非公式ツール（CHIKATABI）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F2F0",
+  "theme_color": "#CC0000",
+  "icons": [
+    {
+      "src": "./assets/logo/build/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/logo/build/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/logo/build/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
